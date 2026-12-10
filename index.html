@@ -3,25 +3,33 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      /* 初期テーマは端末の設定によらず常にライト（切り替えはページ内のボタンで） */
+      document.documentElement.setAttribute('data-theme', 'light');
+    </script>
     <link rel="icon" href="data:," />
     <title>ワロタ村人 逆算ツール</title>
     <style>
       :root {
         color-scheme: light;
+        /* ライトテーマ：白＋薄ピンク（収益シミュと共通） */
         --bg: #ffffff;
-        --bg-soft: #fbeef3;
-        --panel: #fdf3f7;
-        --panel-2: #fbe7ef;
-        --ink: #38262d;
-        --ink-soft: #8a6b76;
-        --line: #f0c3d4;
-        --gold: #f4b3ca;
-        --gold-strong: #b83a68;
-        --gold-soft: #fbe3ec;
-        --on-gold: #5c1f36;
-        --accent-border: #e0779f;
-        --red: #c0452f;
+        --panel: #fdf1f6;
+        --panel-2: #fae1ec;
+        --field: #ffffff;
+        --ink: #33222b;
+        --ink-strong: #241219;
+        --muted: #7a5b68;
+        --line: #f6d9e6;
+        --line-strong: #eab0ca;
+        --gold: #f19ec2;
+        --gold-bright: #cf5086;
+        --gold-deep: #e583ab;
+        --danger: #b23a24;
+        --card-shadow: 0 1px 4px rgba(124, 38, 84, .12);
+        --font-pop: "Yu Gothic UI", "Yu Gothic", "游ゴシック体", YuGothic, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+        /* 逆算ツール固有（警告・判定・ステータス色） */
         --warn-bg: #fdeeda;
         --warn-line: #e0a458;
         --warn-ink: #7a4a12;
@@ -32,25 +40,24 @@
         --c-atk: #d07a1e;
         --c-mag: #6a5fc0;
         --c-def: #3f8a5f;
-        --shadow: 0 1px 0 rgba(224, 119, 159, 0.15), 0 6px 16px rgba(224, 119, 159, 0.1);
-        --radius: 10px;
       }
-      /* ダーク：純黒ベース＋薄ピンクのアクセント（ボタンで切り替え時のみ） */
       :root[data-theme="dark"] {
         color-scheme: dark;
+        /* ダークテーマ：純黒＋薄ピンク（収益シミュと共通） */
         --bg: #000000;
-        --bg-soft: #171216;
-        --panel: #121212;
-        --panel-2: #1c1c1c;
-        --ink: #f5eef1;
-        --ink-soft: #b3a6ac;
-        --line: #3a3236;
-        --gold: #f2a9c4;
-        --gold-strong: #f6c3d6;
-        --gold-soft: #2b1a21;
-        --on-gold: #3d1220;
-        --accent-border: #f2a9c4;
-        --red: #f0937c;
+        --panel: #111111;
+        --panel-2: #1a1a1a;
+        --field: #0a0a0a;
+        --ink: #e8e8e8;
+        --ink-strong: #ffffff;
+        --muted: #a3a3a3;
+        --line: #262626;
+        --line-strong: #404040;
+        --gold: #f2a7c3;
+        --gold-bright: #f8c9dc;
+        --gold-deep: #d88bab;
+        --danger: #e58a76;
+        --card-shadow: none;
         --warn-bg: #2a161c;
         --warn-line: #b45a72;
         --warn-ink: #f4b8c6;
@@ -61,7 +68,6 @@
         --c-atk: #f0ad5e;
         --c-mag: #b3aef2;
         --c-def: #82d3a6;
-        --shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 6px 16px rgba(0, 0, 0, 0.5);
       }
       * { box-sizing: border-box; }
       html { -webkit-text-size-adjust: 100%; }
@@ -69,147 +75,149 @@
         margin: 0;
         background: var(--bg);
         color: var(--ink);
-        font-family: "Yu Gothic UI", "Yu Gothic", "游ゴシック", "Hiragino Kaku Gothic ProN", "メイリオ", Meiryo, sans-serif;
-        font-weight: 500;
-        line-height: 1.55;
+        font-family: var(--font-pop);
+        font-size: 16px;
+        line-height: 1.5;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
       }
-      .wrap {
-        max-width: 620px;
-        margin: 0 auto;
-        padding: 14px 12px 32px;
-      }
-      /* テーマ切り替えトグル（右上・固定） */
+      .wrap { max-width: 590px; margin: 0 auto; padding: 8px 10px 20px; }
+
+      /* ---------- header（収益シミュと共通） ---------- */
+      .banner { padding: 4px 2px 7px; }
+      .banner-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+      .banner-tools { display: flex; align-items: flex-start; gap: 10px; flex: none; }
       .theme-toggle {
-        position: fixed;
-        top: max(8px, env(safe-area-inset-top, 0px));
-        right: 10px;
-        z-index: 50;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font: inherit;
-        font-weight: 700;
-        font-size: 0.8rem;
-        min-height: 36px;
-        padding: 5px 12px;
+        display: inline-flex; align-items: center; gap: 6px;
+        min-height: 28px; padding: 3px 9px;
+        font-size: 13.5px;
+        background: var(--panel);
+        border: 1px solid var(--line-strong);
         border-radius: 999px;
-        border: 1.5px solid var(--line);
-        background: var(--panel);
-        color: var(--ink);
-        box-shadow: var(--shadow);
-        cursor: pointer;
+        white-space: nowrap;
       }
-      .theme-toggle:active { transform: scale(0.96); }
-      .theme-toggle svg { width: 16px; height: 16px; flex: none; color: var(--gold-strong); }
-      .theme-toggle .ic-sun { display: none; }
-      :root[data-theme="dark"] .theme-toggle .ic-sun { display: block; }
-      :root[data-theme="dark"] .theme-toggle .ic-moon { display: none; }
-      header { text-align: center; margin: 2px 0 14px; }
-      header h1 {
-        font-weight: 700;
-        font-size: clamp(1.35rem, 5vw, 1.8rem);
+      .theme-toggle .tt-ico { font-size: 15px; line-height: 1; }
+      .theme-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+      .banner h1 {
         margin: 0;
-        letter-spacing: 0.02em;
+        font-family: var(--font-pop);
+        font-weight: 800;
+        font-size: clamp(23px, 4vw, 30px);
+        letter-spacing: .05em;
+        line-height: 1.3;
+        color: var(--ink-strong);
       }
-      section.card {
+
+      /* ---------- layout / card（収益シミュと共通） ---------- */
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+      .col { display: grid; gap: 10px; min-width: 0; }
+      .card {
         background: var(--panel);
-        border: 1.5px solid var(--line);
-        border-top: 2.5px solid var(--accent-border);
-        border-radius: var(--radius);
-        box-shadow: var(--shadow);
-        padding: 11px 14px 13px;
-        margin-bottom: 10px;
+        border: 1px solid var(--line);
+        border-top: 3px solid var(--gold-deep);
+        border-radius: 3px;
+        padding: 11px 12px;
+        box-shadow: var(--card-shadow);
       }
-      section.card h2 {
+      .card h2 {
+        margin: 0 0 6px;
+        font-family: var(--font-pop);
+        font-size: 17.5px;
         font-weight: 700;
-        font-size: 1.02rem;
-        margin: 0 0 8px;
+        letter-spacing: .03em;
         display: flex;
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
+        color: var(--ink-strong);
       }
-      section.card h2 .step {
-        font-size: 0.78rem;
+      .step-badge {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 24px; height: 24px;
+        border: 1px solid var(--gold);
+        border-radius: 2px;
+        background: transparent;
+        color: var(--gold-bright);
+        font-family: var(--font-pop);
         font-weight: 700;
-        line-height: 1;
-        border: 1.5px solid var(--accent-border);
-        border-radius: 3px;
-        padding: 4px 7px;
-        color: var(--ink);
+        font-size: 14px; line-height: 1;
+        flex: none;
       }
+      :root[data-theme="light"] .step-badge { border-color: #e583ab; color: #cf5086; }
+
+      /* ---------- inputs / buttons（収益シミュと共通） ---------- */
+      input[type="number"] {
+        width: 100%;
+        min-height: 34px;
+        padding: 4px 7px;
+        font: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--ink-strong);
+        background: var(--field);
+        border: 1px solid var(--line-strong);
+        border-radius: 3px;
+      }
+      input[type="number"]:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+      button {
+        font: inherit;
+        cursor: pointer;
+        min-height: 30px;
+        border-radius: 3px;
+        border: 1px solid var(--line-strong);
+        background: transparent;
+        color: var(--ink);
+        font-weight: 700;
+        padding: 4px 10px;
+      }
+      button:hover { border-color: var(--gold); color: var(--gold-bright); }
 
       /* 特性チップ */
       .trait-group { margin-bottom: 8px; }
       .trait-group:last-of-type { margin-bottom: 2px; }
       .trait-group h3 {
-        font-size: 0.75rem;
+        font-size: 12.5px;
         margin: 0 0 4px;
-        color: var(--ink-soft);
-        font-weight: 900;
-        letter-spacing: 0.04em;
+        color: var(--muted);
+        font-weight: 700;
+        line-height: 1.35;
       }
       .trait-group h3 .bonus {
         display: inline-block;
-        border: 1px solid var(--line);
+        border: 1px solid var(--line-strong);
         background: var(--panel-2);
-        border-radius: 5px;
+        border-radius: 2px;
         padding: 0 6px;
         color: var(--ink);
       }
       .chips { display: flex; flex-wrap: wrap; gap: 6px; }
       .chip {
-        font: inherit;
-        font-weight: 700;
-        font-size: 0.88rem;
-        min-height: 36px;
-        padding: 5px 12px;
-        border-radius: 999px;
-        border: 1.5px solid var(--line);
-        background: var(--panel-2);
-        color: var(--ink);
-        cursor: pointer;
-        transition: background 0.12s, border-color 0.12s, transform 0.06s;
+        font-size: 14px;
+        min-height: 30px;
+        padding: 4px 10px;
+        background: var(--field);
       }
-      .chip:active { transform: scale(0.97); }
       .chip[aria-pressed="true"] {
-        background: var(--gold);
-        border-color: var(--accent-border);
-        color: var(--on-gold);
+        border-color: var(--gold-deep);
+        color: var(--gold-bright);
+        background: rgba(241, 158, 194, .16);
       }
+      :root[data-theme="dark"] .chip[aria-pressed="true"] { background: rgba(242, 167, 195, .10); }
 
-      /* 入力 */
-      .level-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
-      .level-row label { font-weight: 900; font-size: 0.95rem; }
-      .num-input {
-        font: inherit;
-        font-weight: 900;
-        font-size: 1.05rem;
-        text-align: right;
-        width: 6.5rem;
-        min-height: 42px;
-        padding: 6px 10px;
-        border-radius: 8px;
-        border: 1.5px solid var(--line);
-        background: var(--panel-2);
-        color: var(--ink);
-      }
-      .num-input:focus { outline: 2px solid var(--accent-border); outline-offset: 1px; border-color: var(--accent-border); }
-      .stat-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 8px;
-      }
+      /* レベル・ステータス入力 */
+      .level-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+      .level-row label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+      .level-row .num-input { width: 6.5rem; text-align: right; }
+      .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
       .stat-box {
-        border: 1.5px solid var(--line);
-        border-radius: 10px;
-        padding: 9px 10px 8px;
         background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        padding: 8px;
       }
       .stat-box .stat-name {
-        font-weight: 900;
-        font-size: 0.9rem;
+        font-weight: 700;
+        font-size: 15px;
+        color: var(--ink-strong);
         display: flex;
         align-items: center;
         gap: 6px;
@@ -220,25 +228,19 @@
       .dot.atk { background: var(--c-atk); }
       .dot.mag { background: var(--c-mag); }
       .dot.def { background: var(--c-def); }
-      .stat-box .num-input { width: 100%; font-size: 1.15rem; background: var(--panel); }
+      .stat-box .num-input { text-align: right; }
       .equip-row { display: flex; align-items: center; gap: 7px; margin-top: 6px; }
-      .equip-row label { font-size: 0.75rem; color: var(--ink-soft); font-weight: 700; white-space: nowrap; }
-      .equip-row .num-input {
-        font-size: 0.9rem;
-        min-height: 34px;
-        padding: 3px 9px;
-        flex: 1;
-        background: var(--panel);
-      }
+      .equip-row label { font-size: 12.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+      .equip-row .num-input { flex: 1; min-width: 0; text-align: right; }
 
       /* 結果 */
-      .empty-msg { color: var(--ink-soft); text-align: center; padding: 8px 4px 4px; font-size: 0.9rem; margin: 0; }
+      .empty-msg { color: var(--muted); text-align: center; padding: 8px 4px 4px; font-size: 14px; margin: 0; }
       .result-row {
-        border: 1.5px solid var(--line);
-        border-radius: 10px;
-        padding: 9px 12px;
-        margin-bottom: 8px;
         background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        padding: 8px 10px;
+        margin-bottom: 8px;
       }
       .result-row.bad { border-color: var(--warn-line); background: var(--warn-bg); }
       .result-head {
@@ -248,28 +250,23 @@
         gap: 10px;
         flex-wrap: wrap;
       }
-      .result-name { font-weight: 900; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; }
-      .draws { font-weight: 700; font-size: 1.35rem; line-height: 1; }
-      .draws small { font-size: 0.82rem; margin-left: 2px; }
+      .result-name { font-weight: 700; font-size: 15.5px; color: var(--ink-strong); display: flex; align-items: center; gap: 6px; }
+      .draws { font-weight: 900; font-size: 20px; line-height: 1.1; color: var(--ink-strong); font-variant-numeric: tabular-nums; }
+      .draws small { font-size: 13px; margin-left: 2px; }
       .bar-track {
         position: relative;
         height: 12px;
-        border-radius: 6px;
-        background: var(--bg-soft);
+        border-radius: 3px;
+        background: var(--field);
         border: 1px solid var(--line);
         margin: 8px 0 18px;
-        overflow: visible;
       }
-      .bar-fill {
-        height: 100%;
-        border-radius: 6px 0 0 6px;
-        transition: width 0.25s ease;
-      }
+      .bar-fill { height: 100%; border-radius: 2px 0 0 2px; transition: width 0.25s ease; }
       .bar-fill.life { background: var(--c-life); }
       .bar-fill.atk { background: var(--c-atk); }
       .bar-fill.mag { background: var(--c-mag); }
       .bar-fill.def { background: var(--c-def); }
-      .bar-fill.full { border-radius: 6px; }
+      .bar-fill.full { border-radius: 2px; }
       .expected-tick {
         position: absolute;
         top: -4px;
@@ -285,108 +282,112 @@
         top: calc(100% + 2px);
         left: 50%;
         transform: translateX(-50%);
-        font-size: 0.62rem;
+        font-size: 10px;
         font-weight: 700;
-        color: var(--ink-soft);
+        color: var(--muted);
         white-space: nowrap;
       }
-      .result-meta { font-size: 0.82rem; color: var(--ink-soft); }
+      .result-meta { font-size: 13px; color: var(--muted); }
       .result-meta b { color: var(--ink); }
       .verdict {
         display: inline-block;
-        font-size: 0.73rem;
-        font-weight: 900;
-        border-radius: 999px;
-        padding: 1px 8px;
+        font-size: 12px;
+        font-weight: 700;
+        border-radius: 2px;
+        padding: 1px 7px;
         margin-left: 6px;
-        vertical-align: 1px;
+        vertical-align: 2px;
       }
       .verdict.more { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid var(--ok-line); }
       .verdict.less { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line); }
-      .verdict.even { background: var(--gold-soft); color: var(--gold-strong); border: 1px solid var(--line); }
+      .verdict.even { background: var(--panel); color: var(--gold-bright); border: 1px solid var(--line-strong); }
       .calc-badge {
         display: inline-block;
-        font-size: 0.7rem;
-        font-weight: 900;
-        letter-spacing: 0.03em;
+        font-size: 11.5px;
+        font-weight: 700;
         line-height: 1.5;
-        border-radius: 999px;
-        padding: 1px 8px;
+        border-radius: 2px;
+        padding: 1px 7px;
         margin-right: 7px;
-        vertical-align: 0.5em;
+        vertical-align: 0.35em;
         white-space: nowrap;
       }
-      .calc-badge.ok { background: var(--ok-bg); color: var(--ok-ink); border: 1.5px solid var(--ok-line); }
-      .calc-badge.ng { background: var(--warn-bg); color: var(--red); border: 1.5px solid var(--warn-line); font-size: 0.82rem; vertical-align: baseline; }
-      .breakdown { font-size: 0.76rem; color: var(--ink-soft); margin-top: 3px; word-break: break-all; }
+      .calc-badge.ok { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid var(--ok-line); }
+      .calc-badge.ng { background: var(--warn-bg); color: var(--danger); border: 1px solid var(--warn-line); font-size: 13px; vertical-align: baseline; }
+      .breakdown { font-size: 12.5px; color: var(--muted); margin-top: 3px; word-break: break-all; }
 
       .total-box {
         display: flex;
         justify-content: space-between;
-        align-items: center;
-        gap: 10px;
+        align-items: baseline;
+        gap: 4px;
         flex-wrap: wrap;
-        border-top: 2px dashed var(--line);
-        padding-top: 10px;
+        border-top: 2px solid var(--gold-deep);
+        padding-top: 6px;
         margin-top: 2px;
+        font-size: 15.5px;
       }
-      .total-box .t-label { font-weight: 900; }
-      .total-box .t-value { font-weight: 700; font-size: 1.4rem; }
-      .total-box .t-value small { font-size: 0.82rem; }
-      .total-range { font-size: 0.8rem; color: var(--ink-soft); width: 100%; }
+      .total-box .t-label { font-weight: 700; flex: 1 1 auto; min-width: 0; }
+      .total-box .t-value { font-weight: 900; font-size: 20px; color: var(--gold-bright); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .total-box .t-value small { font-size: 13px; }
+      .total-range { font-size: 12.5px; color: var(--muted); width: 100%; }
 
       .alert {
-        border-radius: 10px;
-        padding: 10px 12px;
-        margin-top: 10px;
-        font-size: 0.88rem;
+        border-radius: 3px;
+        padding: 8px 10px;
+        margin-top: 8px;
+        font-size: 14px;
       }
-      .alert.warn { background: var(--warn-bg); border: 1.5px solid var(--warn-line); color: var(--warn-ink); }
-      .alert .alert-title { font-weight: 900; font-size: 0.95rem; margin-bottom: 3px; }
+      .alert.warn { background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink); }
+      .alert .alert-title { font-weight: 700; font-size: 15px; margin-bottom: 3px; }
       .alert ul { margin: 4px 0 3px; padding-left: 1.2rem; }
       .alert p { margin: 3px 0 0; }
 
-      footer.formula {
-        color: var(--ink-soft);
-        font-size: 0.78rem;
-        text-align: center;
-        margin-top: 10px;
-        line-height: 1.6;
-      }
-      .reset-row { text-align: center; margin-top: 12px; }
+      .reset-row { margin-top: 10px; }
       .reset-btn {
-        font: inherit;
-        font-weight: 700;
-        font-size: 0.87rem;
-        min-height: 38px;
-        padding: 6px 18px;
-        border-radius: 999px;
-        border: 1.5px solid var(--line);
-        background: var(--panel);
-        color: var(--ink-soft);
-        cursor: pointer;
+        border-color: var(--gold-deep);
+        color: var(--gold-bright);
+        background: rgba(241, 158, 194, .16);
       }
-      .reset-btn:active { transform: scale(0.97); }
+      :root[data-theme="dark"] .reset-btn { background: rgba(242, 167, 195, .10); }
+
+      /* footer（収益シミュと共通） */
+      footer.site {
+        margin-top: 10px;
+        font-size: 13px; color: var(--muted);
+        border-top: 1px solid var(--line-strong);
+        padding: 8px 2px 0;
+      }
+      footer.site p { margin: 0 0 3px; }
+      footer.site p:last-child { margin-bottom: 0; }
+
+      @media (max-width: 560px) {
+        .card { padding: 10px; }
+      }
     </style>
   </head>
   <body>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="ライトモードとダークモードを切り替える">
-      <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
-      <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>
-      <span id="theme-toggle-label">ダーク</span>
-    </button>
     <div class="wrap">
-      <header>
+      <header class="banner">
+        <div class="banner-top">
+          <div></div>
+          <div class="banner-tools">
+            <button type="button" class="theme-toggle" id="theme-toggle" aria-label="ダークモードとライトモードを切り替える"><span class="tt-ico" aria-hidden="true">🌙</span><span class="tt-label">ダーク</span></button>
+          </div>
+        </div>
         <h1>ワロタ村人 逆算ツール</h1>
       </header>
 
+      <div class="layout">
+        <div class="col">
+
       <section class="card" aria-labelledby="h-traits">
-        <h2 id="h-traits"><span class="step">1</span>特性</h2>
+        <h2 id="h-traits"><span class="step-badge">1</span>特性</h2>
         <div id="trait-groups"></div>
       </section>
 
       <section class="card" aria-labelledby="h-input">
-        <h2 id="h-input"><span class="step">2</span>レベル・ステータス</h2>
+        <h2 id="h-input"><span class="step-badge">2</span>レベル・ステータス</h2>
         <div class="level-row">
           <label for="level">レベル</label>
           <input class="num-input" id="level" type="number" inputmode="numeric" min="1" max="999" placeholder="50" />
@@ -395,42 +396,37 @@
       </section>
 
       <section class="card" aria-labelledby="h-result">
-        <h2 id="h-result"><span class="step">3</span>結果</h2>
+        <h2 id="h-result"><span class="step-badge">3</span>結果</h2>
         <div id="result-area">
           <p class="empty-msg">レベルとステータスを入力してください</p>
         </div>
       </section>
 
-      <div class="reset-row">
-        <button class="reset-btn" id="reset-btn" type="button">リセット</button>
+          <div class="reset-row">
+            <button class="reset-btn" id="reset-btn" type="button">リセット</button>
+          </div>
+        </div>
       </div>
 
-      <footer class="formula" id="formula-footer">
-        最終値 ＝ 基礎値 ＋ (Lv−1)×(Lv成長＋特性ボーナス) ＋ 抽選分
+      <footer class="site" id="formula-footer">
+        <p>最終値 ＝ 基礎値 ＋ (Lv−1)×(Lv成長＋特性ボーナス) ＋ 抽選分</p>
       </footer>
     </div>
 
     <script>
       "use strict";
 
-      // ---- テーマ切り替え（保存しない：開いたときは常にライト） ----
+      // ---- テーマ切り替え（ライト／ダーク、保存しない：開いたときは常にライト） ----
       var themeToggleBtn = document.getElementById("theme-toggle");
-      var themeToggleLabel = document.getElementById("theme-toggle-label");
-      function currentTheme() {
-        var t = document.documentElement.getAttribute("data-theme");
-        if (t === "dark" || t === "light") return t;
-        return "light";
-      }
       function syncThemeToggle() {
-        var dark = currentTheme() === "dark";
-        themeToggleLabel.textContent = dark ? "ライト" : "ダーク";
+        var dark = document.documentElement.getAttribute("data-theme") === "dark";
+        themeToggleBtn.querySelector(".tt-ico").textContent = dark ? "☀️" : "🌙";
+        themeToggleBtn.querySelector(".tt-label").textContent = dark ? "ライト" : "ダーク";
         themeToggleBtn.setAttribute("aria-pressed", dark ? "true" : "false");
       }
       themeToggleBtn.addEventListener("click", function () {
-        document.documentElement.setAttribute(
-          "data-theme",
-          currentTheme() === "dark" ? "light" : "dark"
-        );
+        var dark = document.documentElement.getAttribute("data-theme") === "dark";
+        document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
         syncThemeToggle();
       });
       syncThemeToggle();
