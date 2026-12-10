@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>ワロタ村人 逆算ツール</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #ffffff;
+        --bg-soft: #fbeef3;
+        --panel: #fdf3f7;
+        --panel-2: #fbe7ef;
+        --ink: #38262d;
+        --ink-soft: #8a6b76;
+        --line: #f0c3d4;
+        --gold: #f4b3ca;
+        --gold-strong: #b83a68;
+        --gold-soft: #fbe3ec;
+        --on-gold: #5c1f36;
+        --accent-border: #e0779f;
+        --red: #c0452f;
+        --warn-bg: #fdeeda;
+        --warn-line: #e0a458;
+        --warn-ink: #7a4a12;
+        --ok-bg: #e9f4e2;
+        --ok-line: #8fbc7d;
+        --ok-ink: #2f5c26;
+        --c-life: #d1566e;
+        --c-atk: #d07a1e;
+        --c-mag: #6a5fc0;
+        --c-def: #3f8a5f;
+        --shadow: 0 1px 0 rgba(224, 119, 159, 0.15), 0 6px 16px rgba(224, 119, 159, 0.1);
+        --radius: 10px;
+      }
+      /* ダーク：純黒ベース＋薄ピンクのアクセント（ボタンで切り替え時のみ） */
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #000000;
+        --bg-soft: #171216;
+        --panel: #121212;
+        --panel-2: #1c1c1c;
+        --ink: #f5eef1;
+        --ink-soft: #b3a6ac;
+        --line: #3a3236;
+        --gold: #f2a9c4;
+        --gold-strong: #f6c3d6;
+        --gold-soft: #2b1a21;
+        --on-gold: #3d1220;
+        --accent-border: #f2a9c4;
+        --red: #f0937c;
+        --warn-bg: #2a161c;
+        --warn-line: #b45a72;
+        --warn-ink: #f4b8c6;
+        --ok-bg: #1d2b1a;
+        --ok-line: #6d9a58;
+        --ok-ink: #bfe3ab;
+        --c-life: #ef90a6;
+        --c-atk: #f0ad5e;
+        --c-mag: #b3aef2;
+        --c-def: #82d3a6;
+        --shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 6px 16px rgba(0, 0, 0, 0.5);
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Yu Gothic UI", "Yu Gothic", "游ゴシック", "Hiragino Kaku Gothic ProN", "メイリオ", Meiryo, sans-serif;
+        font-weight: 500;
+        line-height: 1.55;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .wrap {
+        max-width: 620px;
+        margin: 0 auto;
+        padding: 14px 12px 32px;
+      }
+      /* テーマ切り替えトグル（右上・固定） */
+      .theme-toggle {
+        position: fixed;
+        top: max(8px, env(safe-area-inset-top, 0px));
+        right: 10px;
+        z-index: 50;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font: inherit;
+        font-weight: 700;
+        font-size: 0.8rem;
+        min-height: 36px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        border: 1.5px solid var(--line);
+        background: var(--panel);
+        color: var(--ink);
+        box-shadow: var(--shadow);
+        cursor: pointer;
+      }
+      .theme-toggle:active { transform: scale(0.96); }
+      .theme-toggle svg { width: 16px; height: 16px; flex: none; color: var(--gold-strong); }
+      .theme-toggle .ic-sun { display: none; }
+      :root[data-theme="dark"] .theme-toggle .ic-sun { display: block; }
+      :root[data-theme="dark"] .theme-toggle .ic-moon { display: none; }
+      header { text-align: center; margin: 2px 0 14px; }
+      header h1 {
+        font-weight: 700;
+        font-size: clamp(1.35rem, 5vw, 1.8rem);
+        margin: 0;
+        letter-spacing: 0.02em;
+      }
+      section.card {
+        background: var(--panel);
+        border: 1.5px solid var(--line);
+        border-top: 2.5px solid var(--accent-border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 11px 14px 13px;
+        margin-bottom: 10px;
+      }
+      section.card h2 {
+        font-weight: 700;
+        font-size: 1.02rem;
+        margin: 0 0 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      section.card h2 .step {
+        font-size: 0.78rem;
+        font-weight: 700;
+        line-height: 1;
+        border: 1.5px solid var(--accent-border);
+        border-radius: 3px;
+        padding: 4px 7px;
+        color: var(--ink);
+      }
+
+      /* 特性チップ */
+      .trait-group { margin-bottom: 8px; }
+      .trait-group:last-of-type { margin-bottom: 2px; }
+      .trait-group h3 {
+        font-size: 0.75rem;
+        margin: 0 0 4px;
+        color: var(--ink-soft);
+        font-weight: 900;
+        letter-spacing: 0.04em;
+      }
+      .trait-group h3 .bonus {
+        display: inline-block;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        border-radius: 5px;
+        padding: 0 6px;
+        color: var(--ink);
+      }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chip {
+        font: inherit;
+        font-weight: 700;
+        font-size: 0.88rem;
+        min-height: 36px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        border: 1.5px solid var(--line);
+        background: var(--panel-2);
+        color: var(--ink);
+        cursor: pointer;
+        transition: background 0.12s, border-color 0.12s, transform 0.06s;
+      }
+      .chip:active { transform: scale(0.97); }
+      .chip[aria-pressed="true"] {
+        background: var(--gold);
+        border-color: var(--accent-border);
+        color: var(--on-gold);
+      }
+
+      /* 入力 */
+      .level-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+      .level-row label { font-weight: 900; font-size: 0.95rem; }
+      .num-input {
+        font: inherit;
+        font-weight: 900;
+        font-size: 1.05rem;
+        text-align: right;
+        width: 6.5rem;
+        min-height: 42px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1.5px solid var(--line);
+        background: var(--panel-2);
+        color: var(--ink);
+      }
+      .num-input:focus { outline: 2px solid var(--accent-border); outline-offset: 1px; border-color: var(--accent-border); }
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+      .stat-box {
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        padding: 9px 10px 8px;
+        background: var(--panel-2);
+      }
+      .stat-box .stat-name {
+        font-weight: 900;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 5px;
+      }
+      .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+      .dot.life { background: var(--c-life); }
+      .dot.atk { background: var(--c-atk); }
+      .dot.mag { background: var(--c-mag); }
+      .dot.def { background: var(--c-def); }
+      .stat-box .num-input { width: 100%; font-size: 1.15rem; background: var(--panel); }
+      .equip-row { display: flex; align-items: center; gap: 7px; margin-top: 6px; }
+      .equip-row label { font-size: 0.75rem; color: var(--ink-soft); font-weight: 700; white-space: nowrap; }
+      .equip-row .num-input {
+        font-size: 0.9rem;
+        min-height: 34px;
+        padding: 3px 9px;
+        flex: 1;
+        background: var(--panel);
+      }
+
+      /* 結果 */
+      .empty-msg { color: var(--ink-soft); text-align: center; padding: 8px 4px 4px; font-size: 0.9rem; margin: 0; }
+      .result-row {
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        padding: 9px 12px;
+        margin-bottom: 8px;
+        background: var(--panel-2);
+      }
+      .result-row.bad { border-color: var(--warn-line); background: var(--warn-bg); }
+      .result-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .result-name { font-weight: 900; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; }
+      .draws { font-weight: 700; font-size: 1.35rem; line-height: 1; }
+      .draws small { font-size: 0.82rem; margin-left: 2px; }
+      .bar-track {
+        position: relative;
+        height: 12px;
+        border-radius: 6px;
+        background: var(--bg-soft);
+        border: 1px solid var(--line);
+        margin: 8px 0 18px;
+        overflow: visible;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 6px 0 0 6px;
+        transition: width 0.25s ease;
+      }
+      .bar-fill.life { background: var(--c-life); }
+      .bar-fill.atk { background: var(--c-atk); }
+      .bar-fill.mag { background: var(--c-mag); }
+      .bar-fill.def { background: var(--c-def); }
+      .bar-fill.full { border-radius: 6px; }
+      .expected-tick {
+        position: absolute;
+        top: -4px;
+        bottom: -4px;
+        width: 2.5px;
+        background: var(--ink);
+        border-radius: 2px;
+        opacity: 0.75;
+      }
+      .expected-tick::after {
+        content: "期待値";
+        position: absolute;
+        top: calc(100% + 2px);
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 0.62rem;
+        font-weight: 700;
+        color: var(--ink-soft);
+        white-space: nowrap;
+      }
+      .result-meta { font-size: 0.82rem; color: var(--ink-soft); }
+      .result-meta b { color: var(--ink); }
+      .verdict {
+        display: inline-block;
+        font-size: 0.73rem;
+        font-weight: 900;
+        border-radius: 999px;
+        padding: 1px 8px;
+        margin-left: 6px;
+        vertical-align: 1px;
+      }
+      .verdict.more { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid var(--ok-line); }
+      .verdict.less { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line); }
+      .verdict.even { background: var(--gold-soft); color: var(--gold-strong); border: 1px solid var(--line); }
+      .calc-badge {
+        display: inline-block;
+        font-size: 0.7rem;
+        font-weight: 900;
+        letter-spacing: 0.03em;
+        line-height: 1.5;
+        border-radius: 999px;
+        padding: 1px 8px;
+        margin-right: 7px;
+        vertical-align: 0.5em;
+        white-space: nowrap;
+      }
+      .calc-badge.ok { background: var(--ok-bg); color: var(--ok-ink); border: 1.5px solid var(--ok-line); }
+      .calc-badge.ng { background: var(--warn-bg); color: var(--red); border: 1.5px solid var(--warn-line); font-size: 0.82rem; vertical-align: baseline; }
+      .breakdown { font-size: 0.76rem; color: var(--ink-soft); margin-top: 3px; word-break: break-all; }
+
+      .total-box {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        border-top: 2px dashed var(--line);
+        padding-top: 10px;
+        margin-top: 2px;
+      }
+      .total-box .t-label { font-weight: 900; }
+      .total-box .t-value { font-weight: 700; font-size: 1.4rem; }
+      .total-box .t-value small { font-size: 0.82rem; }
+      .total-range { font-size: 0.8rem; color: var(--ink-soft); width: 100%; }
+
+      .alert {
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-top: 10px;
+        font-size: 0.88rem;
+      }
+      .alert.warn { background: var(--warn-bg); border: 1.5px solid var(--warn-line); color: var(--warn-ink); }
+      .alert .alert-title { font-weight: 900; font-size: 0.95rem; margin-bottom: 3px; }
+      .alert ul { margin: 4px 0 3px; padding-left: 1.2rem; }
+      .alert p { margin: 3px 0 0; }
+
+      footer.formula {
+        color: var(--ink-soft);
+        font-size: 0.78rem;
+        text-align: center;
+        margin-top: 10px;
+        line-height: 1.6;
+      }
+      .reset-row { text-align: center; margin-top: 12px; }
+      .reset-btn {
+        font: inherit;
+        font-weight: 700;
+        font-size: 0.87rem;
+        min-height: 38px;
+        padding: 6px 18px;
+        border-radius: 999px;
+        border: 1.5px solid var(--line);
+        background: var(--panel);
+        color: var(--ink-soft);
+        cursor: pointer;
+      }
+      .reset-btn:active { transform: scale(0.97); }
+    </style>
+  </head>
+  <body>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="ライトモードとダークモードを切り替える">
+      <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
+      <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>
+      <span id="theme-toggle-label">ダーク</span>
+    </button>
+    <div class="wrap">
+      <header>
+        <h1>ワロタ村人 逆算ツール</h1>
+      </header>
+
+      <section class="card" aria-labelledby="h-traits">
+        <h2 id="h-traits"><span class="step">1</span>特性</h2>
+        <div id="trait-groups"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-input">
+        <h2 id="h-input"><span class="step">2</span>レベル・ステータス</h2>
+        <div class="level-row">
+          <label for="level">レベル</label>
+          <input class="num-input" id="level" type="number" inputmode="numeric" min="1" max="999" placeholder="50" />
+        </div>
+        <div class="stat-grid" id="stat-grid"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-result">
+        <h2 id="h-result"><span class="step">3</span>結果</h2>
+        <div id="result-area">
+          <p class="empty-msg">レベルとステータスを入力してください</p>
+        </div>
+      </section>
+
+      <div class="reset-row">
+        <button class="reset-btn" id="reset-btn" type="button">リセット</button>
+      </div>
+
+      <footer class="formula" id="formula-footer">
+        最終値 ＝ 基礎値 ＋ (Lv−1)×(Lv成長＋特性ボーナス) ＋ 抽選分
+      </footer>
+    </div>
+
+    <script>
+      "use strict";
+
+      // ---- テーマ切り替え（保存しない：開いたときは常にライト） ----
+      var themeToggleBtn = document.getElementById("theme-toggle");
+      var themeToggleLabel = document.getElementById("theme-toggle-label");
+      function currentTheme() {
+        var t = document.documentElement.getAttribute("data-theme");
+        if (t === "dark" || t === "light") return t;
+        return "light";
+      }
+      function syncThemeToggle() {
+        var dark = currentTheme() === "dark";
+        themeToggleLabel.textContent = dark ? "ライト" : "ダーク";
+        themeToggleBtn.setAttribute("aria-pressed", dark ? "true" : "false");
+      }
+      themeToggleBtn.addEventListener("click", function () {
+        document.documentElement.setAttribute(
+          "data-theme",
+          currentTheme() === "dark" ? "light" : "dark"
+        );
+        syncThemeToggle();
+      });
+      syncThemeToggle();
+
+      // ---- 基礎データ（検証で確定した仕様） ----
+      var BASE = { life: 50, atk: 15, mag: 8, def: 10 };
+      var LVUP = { life: 20, atk: 2, mag: 1, def: 2 };
+      var DRAW_GAIN = { life: 5, atk: 1, mag: 1, def: 1 };
+      var STATS = [
+        { key: "life", name: "ライフ" },
+        { key: "atk", name: "攻撃" },
+        { key: "mag", name: "魔力" },
+        { key: "def", name: "防御" }
+      ];
+      var TRAIT_GROUPS = [
+        { label: "ライフ +5", stat: "life", bonus: 5, traits: ["タフボディ", "小屋好き", "エキスパートワーカー", "スピードランナー"] },
+        { label: "攻撃 +1", stat: "atk", bonus: 1, traits: ["ブレイブファイター", "パワーアタッカー", "砦の守り手", "弓の才", "剣の才"] },
+        { label: "魔力 +1", stat: "mag", bonus: 1, traits: ["ドロップマスター", "経験値ブースト", "魔術の才"] },
+        { label: "防御 +1", stat: "def", bonus: 1, traits: ["我慢強い", "掃除好き"] }
+      ];
+      var selected = {}; // trait name -> {stat, bonus}
+      var chipEls = {}; // trait name -> button
+
+      // ---- 特性チップ生成 ----
+      var groupsEl = document.getElementById("trait-groups");
+      TRAIT_GROUPS.forEach(function (g) {
+        var wrap = document.createElement("div");
+        wrap.className = "trait-group";
+        if (g.label) {
+          var h = document.createElement("h3");
+          var b = document.createElement("span");
+          b.className = "bonus";
+          b.textContent = g.label;
+          h.appendChild(b);
+          wrap.appendChild(h);
+        }
+        var chips = document.createElement("div");
+        chips.className = "chips";
+        g.traits.forEach(function (name) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip";
+          btn.textContent = name;
+          btn.setAttribute("aria-pressed", "false");
+          btn.addEventListener("click", function () {
+            toggleTrait(name, g);
+          });
+          chipEls[name] = btn;
+          chips.appendChild(btn);
+        });
+        wrap.appendChild(chips);
+        groupsEl.appendChild(wrap);
+      });
+
+      function toggleTrait(name, g) {
+        if (selected[name]) {
+          delete selected[name];
+          chipEls[name].setAttribute("aria-pressed", "false");
+        } else {
+          selected[name] = { stat: g.stat, bonus: g.bonus };
+          chipEls[name].setAttribute("aria-pressed", "true");
+        }
+        calculate();
+      }
+
+      function traitSums() {
+        var sums = { life: 0, atk: 0, mag: 0, def: 0 };
+        Object.keys(selected).forEach(function (name) {
+          var t = selected[name];
+          if (t.stat) sums[t.stat] += t.bonus;
+        });
+        return sums;
+      }
+
+      // ---- ステータス入力欄生成 ----
+      var gridEl = document.getElementById("stat-grid");
+      var statInputs = {}; // key -> {cur, equip}
+      STATS.forEach(function (s) {
+        var box = document.createElement("div");
+        box.className = "stat-box";
+
+        var nameRow = document.createElement("div");
+        nameRow.className = "stat-name";
+        var dot = document.createElement("span");
+        dot.className = "dot " + s.key;
+        nameRow.appendChild(dot);
+        nameRow.appendChild(document.createTextNode(s.name));
+        box.appendChild(nameRow);
+
+        var cur = document.createElement("input");
+        cur.className = "num-input";
+        cur.type = "number";
+        cur.inputMode = "numeric";
+        cur.min = "0";
+        cur.id = "in-" + s.key;
+        cur.setAttribute("aria-label", s.name + "の現在の数値");
+        box.appendChild(cur);
+
+        var equipRow = document.createElement("div");
+        equipRow.className = "equip-row";
+        var elabel = document.createElement("label");
+        elabel.textContent = "うち装備分";
+        elabel.htmlFor = "eq-" + s.key;
+        var equip = document.createElement("input");
+        equip.className = "num-input";
+        equip.type = "number";
+        equip.inputMode = "numeric";
+        equip.min = "0";
+        equip.value = "0";
+        equip.id = "eq-" + s.key;
+        equip.setAttribute("aria-label", s.name + "のうち装備分");
+        equipRow.appendChild(elabel);
+        equipRow.appendChild(equip);
+        box.appendChild(equipRow);
+
+        gridEl.appendChild(box);
+        statInputs[s.key] = { cur: cur, equip: equip };
+        cur.addEventListener("input", calculate);
+        equip.addEventListener("input", calculate);
+      });
+
+      var levelInput = document.getElementById("level");
+      levelInput.addEventListener("input", calculate);
+
+      document.getElementById("reset-btn").addEventListener("click", function () {
+        selected = {};
+        Object.keys(chipEls).forEach(function (name) {
+          chipEls[name].setAttribute("aria-pressed", "false");
+        });
+        levelInput.value = "";
+        STATS.forEach(function (s) {
+          statInputs[s.key].cur.value = "";
+          statInputs[s.key].equip.value = "0";
+        });
+        calculate();
+      });
+
+      // ---- 逆算 ----
+      function parseNum(el) {
+        if (el.value === "" || el.value === null) return null;
+        var v = Number(el.value);
+        return isNaN(v) ? null : v;
+      }
+
+      function fmtPct(x) {
+        return Math.round(x * 10) / 10;
+      }
+
+      function calculate() {
+        var area = document.getElementById("result-area");
+        var lv = parseNum(levelInput);
+        var values = {};
+        var allFilled = lv !== null;
+        STATS.forEach(function (s) {
+          values[s.key] = parseNum(statInputs[s.key].cur);
+          if (values[s.key] === null) allFilled = false;
+        });
+
+        if (!allFilled) {
+          area.innerHTML = "";
+          var p = document.createElement("p");
+          p.className = "empty-msg";
+          p.textContent = "レベルとステータスを入力してください";
+          area.appendChild(p);
+          return;
+        }
+
+        if (lv < 1 || Math.floor(lv) !== lv) {
+          area.innerHTML = "";
+          var warn = document.createElement("div");
+          warn.className = "alert warn";
+          warn.innerHTML = '<div class="alert-title">レベルを確認してください</div><p>1以上の整数で入力してください。</p>';
+          area.appendChild(warn);
+          return;
+        }
+
+        var n = lv - 1; // レベルアップ回数
+        var sums = traitSums();
+        var expected = n / 2;
+
+        area.innerHTML = "";
+        var problems = [];
+        var failedStats = [];
+        var total = 0;
+        var totalValid = true;
+
+        STATS.forEach(function (s) {
+          var equip = parseNum(statInputs[s.key].equip) || 0;
+          var inputVal = values[s.key] - equip; // 装備分を差し引いた素の数値
+          var fixed = BASE[s.key] + n * (LVUP[s.key] + sums[s.key]); // 抽選なしで届く値
+          var rest = inputVal - fixed; // 抽選累積分のはずの値
+          var draws = rest / DRAW_GAIN[s.key];
+          var isInt = Math.floor(draws) === draws;
+          var statProblems = [];
+          if (!isInt) {
+            statProblems.push(
+              "抽選分が割り切れません（余り " + rest + "／1回 +" + DRAW_GAIN[s.key] + "）"
+            );
+          } else if (draws < 0) {
+            statProblems.push("抽選回数がマイナス（" + draws + "回）");
+          } else if (draws > n) {
+            statProblems.push("抽選回数が上限（" + n + "回）を超えています（" + draws + "回）");
+          }
+          var valid = statProblems.length === 0;
+          if (valid) {
+            total += draws;
+          } else {
+            totalValid = false;
+            failedStats.push({ name: s.name, reason: statProblems[0] });
+          }
+
+          // 行の描画
+          var row = document.createElement("div");
+          row.className = "result-row" + (valid ? "" : " bad");
+
+          var head = document.createElement("div");
+          head.className = "result-head";
+          var nameEl = document.createElement("span");
+          nameEl.className = "result-name";
+          var dot = document.createElement("span");
+          dot.className = "dot " + s.key;
+          nameEl.appendChild(dot);
+          nameEl.appendChild(document.createTextNode(s.name));
+          head.appendChild(nameEl);
+
+          var drawsEl = document.createElement("span");
+          if (valid) {
+            drawsEl.className = "draws";
+            drawsEl.innerHTML = draws + "<small>回</small>";
+            if (n > 0) {
+              var v = document.createElement("span");
+              v.className = "verdict " + (draws > expected ? "more" : draws < expected ? "less" : "even");
+              v.textContent = draws > expected ? "多め" : draws < expected ? "少なめ" : "ぴったり";
+              drawsEl.appendChild(v);
+            }
+          } else {
+            drawsEl.className = "draws";
+          }
+          var badge = document.createElement("span");
+          badge.className = "calc-badge " + (valid ? "ok" : "ng");
+          badge.textContent = valid ? "計算OK" : "計算不可";
+          drawsEl.insertBefore(badge, drawsEl.firstChild);
+          head.appendChild(drawsEl);
+          row.appendChild(head);
+
+          if (n > 0 && valid) {
+            var track = document.createElement("div");
+            track.className = "bar-track";
+            var fill = document.createElement("div");
+            var pct = Math.min(100, (draws / n) * 100);
+            fill.className = "bar-fill " + s.key + (pct >= 100 ? " full" : "");
+            fill.style.width = pct + "%";
+            track.appendChild(fill);
+            var tick = document.createElement("div");
+            tick.className = "expected-tick";
+            tick.style.left = "50%";
+            track.appendChild(tick);
+            row.appendChild(track);
+          }
+
+          var meta = document.createElement("div");
+          meta.className = "result-meta";
+          if (n > 0 && valid) {
+            meta.innerHTML =
+              "LvUP <b>" + n + "回</b>中 <b>" + draws + "回</b>（" +
+              fmtPct((draws / n) * 100) + "%）／ 期待値 <b>" + expected + "回</b>";
+          } else if (n === 0 && valid) {
+            meta.textContent = "Lv1のため抽選なし";
+          } else {
+            meta.textContent = statProblems[0];
+          }
+          row.appendChild(meta);
+
+          var bd = document.createElement("div");
+          bd.className = "breakdown";
+          var traitPart = sums[s.key] > 0 ? LVUP[s.key] + "＋特性" + sums[s.key] : "" + LVUP[s.key];
+          bd.textContent =
+            "内訳： 基礎" + BASE[s.key] + " ＋ Lv成長 " + n + "×(" + traitPart + ") ＝ " + fixed +
+            (equip !== 0 ? "（装備分 −" + equip + " 済み）" : "") +
+            (valid ? " ＋ 抽選 " + DRAW_GAIN[s.key] + "×" + draws + "回 ＝ " + inputVal : "");
+          row.appendChild(bd);
+
+          area.appendChild(row);
+        });
+
+        // 合計
+        var totalBox = document.createElement("div");
+        totalBox.className = "total-box";
+        var tLabel = document.createElement("span");
+        tLabel.className = "t-label";
+        tLabel.textContent = "抽選合計";
+        totalBox.appendChild(tLabel);
+        var tValue = document.createElement("span");
+        tValue.className = "t-value";
+        if (totalValid) {
+          tValue.innerHTML = total + "<small>回</small>";
+        } else {
+          tValue.textContent = "—";
+        }
+        totalBox.appendChild(tValue);
+        var tRange = document.createElement("div");
+        tRange.className = "total-range";
+        tRange.textContent =
+          "範囲 " + n + "〜" + 3 * n + "回（期待値 " + 2 * n + "回）";
+        totalBox.appendChild(tRange);
+        area.appendChild(totalBox);
+
+        // 合計の整合性チェック
+        if (totalValid && n > 0) {
+          if (total < n) {
+            problems.push("合計（" + total + "回）がLvUP回数（" + n + "回）より少ないです（毎回最低1種）");
+          } else if (total > 3 * n) {
+            problems.push("合計（" + total + "回）が上限（" + 3 * n + "回）を超えています");
+          }
+        }
+
+        // 計算できなかったステータスの一覧（ある場合のみ）
+        if (failedStats.length > 0) {
+          var failedBox = document.createElement("div");
+          failedBox.className = "alert warn";
+          var fhtml = '<div class="alert-title">計算できなかった項目</div><ul>';
+          failedStats.forEach(function (f) {
+            fhtml += "<li><b>" + f.name + "</b>： " + f.reason + "</li>";
+          });
+          fhtml += "</ul>";
+          fhtml += "<p>装備分は「うち装備分」へ。特性・レベル・数値も確認してください。</p>";
+          failedBox.innerHTML = fhtml;
+          area.appendChild(failedBox);
+        }
+
+        // 判定メッセージ（合計の範囲チェックなど問題がある場合のみ）
+        var alert = document.createElement("div");
+        if (problems.length > 0) {
+          // 合計の範囲チェックなど、個別ステータス以外の問題がある場合のみ
+          // （個別の失敗理由は上の「計算できなかった項目」欄に表示済み）
+          alert.className = "alert warn";
+          var html = '<div class="alert-title">入力値が合いません</div><ul>';
+          problems.forEach(function (pr) {
+            html += "<li>" + pr + "</li>";
+          });
+          html += "</ul>";
+          if (failedStats.length === 0) {
+            html += "<p>装備分は「うち装備分」へ。特性・レベル・数値も確認してください。</p>";
+          }
+          alert.innerHTML = html;
+          area.appendChild(alert);
+        }
+      }
+
+      calculate();
+    </script>
+  </body>
+</html>
