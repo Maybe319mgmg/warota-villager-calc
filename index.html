@@ -3,433 +3,125 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <script>
-      /* 初期テーマは端末の設定によらず常にライト（切り替えはページ内のボタンで） */
-      document.documentElement.setAttribute('data-theme', 'light');
-    </script>
+    <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:," />
     <title>ワロタ村人 逆算ツール</title>
     <style>
       :root {
         color-scheme: light;
-        /* ライトテーマ：白＋薄ピンク（収益シミュと共通） */
         --bg: #ffffff;
-        --panel: #fdf1f6;
-        --panel-2: #fae1ec;
         --field: #ffffff;
         --ink: #33222b;
         --ink-strong: #241219;
         --muted: #7a5b68;
-        --line: #f6d9e6;
-        --line-strong: #eab0ca;
-        --gold: #f19ec2;
-        --gold-bright: #cf5086;
-        --gold-deep: #e583ab;
+        --line: #f3d3e1;
+        --line-strong: #e8aec8;
+        --pink: #e583ab;
+        --pink-strong: #bf4479;
+        --pink-soft: rgba(241, 158, 194, .18);
         --danger: #b23a24;
-        --card-shadow: 0 1px 4px rgba(124, 38, 84, .12);
+        --label-bg: #fbe3ee;
+        --table-line: #d9a7bd;
         --font-pop: "Yu Gothic UI", "Yu Gothic", "游ゴシック体", YuGothic, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
-        /* 逆算ツール固有（警告・判定・ステータス色） */
         --warn-bg: #fdeeda;
         --warn-line: #e0a458;
         --warn-ink: #7a4a12;
-        --ok-bg: #e9f4e2;
-        --ok-line: #8fbc7d;
-        --ok-ink: #2f5c26;
-        --c-life: #d1566e;
-        --c-atk: #d07a1e;
-        --c-mag: #6a5fc0;
-        --c-def: #3f8a5f;
-      }
-      :root[data-theme="dark"] {
-        color-scheme: dark;
-        /* ダークテーマ：純黒＋薄ピンク（収益シミュと共通） */
-        --bg: #000000;
-        --panel: #111111;
-        --panel-2: #1a1a1a;
-        --field: #0a0a0a;
-        --ink: #e8e8e8;
-        --ink-strong: #ffffff;
-        --muted: #a3a3a3;
-        --line: #262626;
-        --line-strong: #404040;
-        --gold: #f2a7c3;
-        --gold-bright: #f8c9dc;
-        --gold-deep: #d88bab;
-        --danger: #e58a76;
-        --card-shadow: none;
-        --warn-bg: #2a161c;
-        --warn-line: #b45a72;
-        --warn-ink: #f4b8c6;
-        --ok-bg: #1d2b1a;
-        --ok-line: #6d9a58;
-        --ok-ink: #bfe3ab;
-        --c-life: #ef90a6;
-        --c-atk: #f0ad5e;
-        --c-mag: #b3aef2;
-        --c-def: #82d3a6;
       }
       * { box-sizing: border-box; }
       html { -webkit-text-size-adjust: 100%; }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--ink);
-        font-family: var(--font-pop);
-        font-size: 16px;
-        line-height: 1.5;
-        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
-      }
-      .wrap { max-width: 590px; margin: 0 auto; padding: 8px 10px 20px; }
-
-      /* ---------- header（収益シミュと共通） ---------- */
-      .banner { padding: 4px 2px 7px; }
-      .banner-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-      .banner-tools { display: flex; align-items: flex-start; gap: 10px; flex: none; }
-      .theme-toggle {
-        display: inline-flex; align-items: center; gap: 6px;
-        min-height: 28px; padding: 3px 9px;
-        font-size: 13.5px;
-        background: var(--panel);
-        border: 1px solid var(--line-strong);
-        border-radius: 999px;
-        white-space: nowrap;
-      }
-      .theme-toggle .tt-ico { font-size: 15px; line-height: 1; }
-      .theme-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
-      .banner h1 {
-        margin: 0;
-        font-family: var(--font-pop);
-        font-weight: 800;
-        font-size: clamp(23px, 4vw, 30px);
-        letter-spacing: .05em;
-        line-height: 1.3;
-        color: var(--ink-strong);
-      }
-
-      /* ---------- layout / card（収益シミュと共通） ---------- */
-      .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
-      .col { display: grid; gap: 10px; min-width: 0; }
-      .card {
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-top: 3px solid var(--gold-deep);
-        border-radius: 3px;
-        padding: 11px 12px;
-        box-shadow: var(--card-shadow);
-      }
-      .card h2 {
-        margin: 0 0 6px;
-        font-family: var(--font-pop);
-        font-size: 17.5px;
-        font-weight: 700;
-        letter-spacing: .03em;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-        color: var(--ink-strong);
-      }
-      .step-badge {
-        display: inline-flex; align-items: center; justify-content: center;
-        width: 24px; height: 24px;
-        border: 1px solid var(--gold);
-        border-radius: 2px;
-        background: transparent;
-        color: var(--gold-bright);
-        font-family: var(--font-pop);
-        font-weight: 700;
-        font-size: 14px; line-height: 1;
-        flex: none;
-      }
-      :root[data-theme="light"] .step-badge { border-color: #e583ab; color: #cf5086; }
-
-      /* ---------- inputs / buttons（収益シミュと共通） ---------- */
+      body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-pop); font-size: 16px; line-height: 1.5; }
+      .wrap { max-width: 590px; margin: 0; padding: 10px 12px max(18px, env(safe-area-inset-bottom, 0px)); }
+      .banner { padding: 0 0 10px; }
+      .banner h1 { margin: 0; font-weight: 800; font-size: clamp(17px, 4.5vw, 20px); letter-spacing: .04em; line-height: 1.3; color: var(--ink-strong); }
+      table.sim { width: 100%; border-collapse: collapse; border: 1px solid var(--table-line); font-size: 14px; }
+      table.sim th, table.sim td { border: 1px solid var(--table-line); padding: 6px 8px; vertical-align: top; text-align: left; }
+      table.sim th { width: 104px; background: var(--label-bg); color: var(--ink-strong); font-size: 14px; font-weight: 700; letter-spacing: .03em; white-space: nowrap; }
+      table.sim td { background: var(--bg); }
       input[type="number"] {
-        width: 100%;
-        min-height: 34px;
-        padding: 4px 7px;
-        font: inherit;
-        font-size: 16px;
-        font-weight: 700;
-        color: var(--ink-strong);
-        background: var(--field);
-        border: 1px solid var(--line-strong);
-        border-radius: 3px;
+        width: 56px; height: 22px; min-height: 22px; padding: 0 3px;
+        font: inherit; font-size: 13px; color: var(--ink-strong);
+        background: #fff; border: 1px solid var(--pink); border-radius: 0;
+        box-shadow: none; text-align: right;
+        appearance: textfield; -moz-appearance: textfield;
       }
-      input[type="number"]:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
-      button {
-        font: inherit;
-        cursor: pointer;
-        min-height: 30px;
-        border-radius: 3px;
-        border: 1px solid var(--line-strong);
-        background: transparent;
-        color: var(--ink);
-        font-weight: 700;
-        padding: 4px 10px;
-      }
-      button:hover { border-color: var(--gold); color: var(--gold-bright); }
-
-      /* 特性チップ */
-      .trait-group { margin-bottom: 8px; }
-      .trait-group:last-of-type { margin-bottom: 2px; }
-      .trait-group h3 {
-        font-size: 12.5px;
-        margin: 0 0 4px;
-        color: var(--muted);
-        font-weight: 700;
-        line-height: 1.35;
-      }
-      .trait-group h3 .bonus {
-        display: inline-block;
-        border: 1px solid var(--line-strong);
-        background: var(--panel-2);
-        border-radius: 2px;
-        padding: 0 6px;
-        color: var(--ink);
-      }
-      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-      .chip {
-        font-size: 14px;
-        min-height: 30px;
-        padding: 4px 10px;
-        background: var(--field);
-      }
-      .chip[aria-pressed="true"] {
-        border-color: var(--gold-deep);
-        color: var(--gold-bright);
-        background: rgba(241, 158, 194, .16);
-      }
-      :root[data-theme="dark"] .chip[aria-pressed="true"] { background: rgba(242, 167, 195, .10); }
-
-      /* レベル・ステータス入力 */
-      .level-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
-      .level-row label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
-      .level-row .num-input { width: 6.5rem; text-align: right; }
-      .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-      .stat-box {
-        background: var(--panel-2);
-        border: 1px solid var(--line);
-        border-radius: 3px;
-        padding: 8px;
-      }
-      .stat-box .stat-name {
-        font-weight: 700;
-        font-size: 15px;
-        color: var(--ink-strong);
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin-bottom: 5px;
-      }
-      .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-      .dot.life { background: var(--c-life); }
-      .dot.atk { background: var(--c-atk); }
-      .dot.mag { background: var(--c-mag); }
-      .dot.def { background: var(--c-def); }
-      .stat-box .num-input { text-align: right; }
-      .equip-row { display: flex; align-items: center; gap: 7px; margin-top: 6px; }
-      .equip-row label { font-size: 12.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
-      .equip-row .num-input { flex: 1; min-width: 0; text-align: right; }
-
-      /* 結果 */
-      .empty-msg { color: var(--muted); text-align: center; padding: 8px 4px 4px; font-size: 14px; margin: 0; }
-      .result-row {
-        background: var(--panel-2);
-        border: 1px solid var(--line);
-        border-radius: 3px;
-        padding: 8px 10px;
-        margin-bottom: 8px;
-      }
-      .result-row.bad { border-color: var(--warn-line); background: var(--warn-bg); }
-      .result-head {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
-      .result-name { font-weight: 700; font-size: 15.5px; color: var(--ink-strong); display: flex; align-items: center; gap: 6px; }
-      .draws { font-weight: 900; font-size: 20px; line-height: 1.1; color: var(--ink-strong); font-variant-numeric: tabular-nums; }
-      .draws small { font-size: 13px; margin-left: 2px; }
-      .bar-track {
-        position: relative;
-        height: 12px;
-        border-radius: 3px;
-        background: var(--field);
-        border: 1px solid var(--line);
-        margin: 8px 0 18px;
-      }
-      .bar-fill { height: 100%; border-radius: 2px 0 0 2px; transition: width 0.25s ease; }
-      .bar-fill.life { background: var(--c-life); }
-      .bar-fill.atk { background: var(--c-atk); }
-      .bar-fill.mag { background: var(--c-mag); }
-      .bar-fill.def { background: var(--c-def); }
-      .bar-fill.full { border-radius: 2px; }
-      .expected-tick {
-        position: absolute;
-        top: -4px;
-        bottom: -4px;
-        width: 2.5px;
-        background: var(--ink);
-        border-radius: 2px;
-        opacity: 0.75;
-      }
-      .expected-tick::after {
-        content: "期待値";
-        position: absolute;
-        top: calc(100% + 2px);
-        left: 50%;
-        transform: translateX(-50%);
-        font-size: 10px;
-        font-weight: 700;
-        color: var(--muted);
-        white-space: nowrap;
-      }
-      .result-meta { font-size: 13px; color: var(--muted); }
-      .result-meta b { color: var(--ink); }
-      .verdict {
-        display: inline-block;
-        font-size: 12px;
-        font-weight: 700;
-        border-radius: 2px;
-        padding: 1px 7px;
-        margin-left: 6px;
-        vertical-align: 2px;
-      }
-      .verdict.more { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid var(--ok-line); }
-      .verdict.less { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line); }
-      .verdict.even { background: var(--panel); color: var(--gold-bright); border: 1px solid var(--line-strong); }
-      .calc-badge {
-        display: inline-block;
-        font-size: 11.5px;
-        font-weight: 700;
-        line-height: 1.5;
-        border-radius: 2px;
-        padding: 1px 7px;
-        margin-right: 7px;
-        vertical-align: 0.35em;
-        white-space: nowrap;
-      }
-      .calc-badge.ok { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid var(--ok-line); }
-      .calc-badge.ng { background: var(--warn-bg); color: var(--danger); border: 1px solid var(--warn-line); font-size: 13px; vertical-align: baseline; }
-      .breakdown { font-size: 12.5px; color: var(--muted); margin-top: 3px; word-break: break-all; }
-
-      .total-box {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 4px;
-        flex-wrap: wrap;
-        border-top: 2px solid var(--gold-deep);
-        padding-top: 6px;
-        margin-top: 2px;
-        font-size: 15.5px;
-      }
-      .total-box .t-label { font-weight: 700; flex: 1 1 auto; min-width: 0; }
-      .total-box .t-value { font-weight: 900; font-size: 20px; color: var(--gold-bright); font-variant-numeric: tabular-nums; white-space: nowrap; }
-      .total-box .t-value small { font-size: 13px; }
-      .total-range { font-size: 12.5px; color: var(--muted); width: 100%; }
-
-      .alert {
-        border-radius: 3px;
-        padding: 8px 10px;
-        margin-top: 8px;
-        font-size: 14px;
-      }
+      input[type="number"]::-webkit-outer-spin-button,
+      input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+      input[type="number"]:focus { outline: none; }
+      button:focus-visible { outline: 2px solid var(--pink); outline-offset: 1px; }
+      #level { width: 48px; }
+      button { font: inherit; cursor: pointer; border-radius: 0; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font-weight: 700; }
+      .trait-group { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 6px; margin-bottom: 6px; }
+      .trait-group:last-of-type { margin-bottom: 0; }
+      .trait-group h3 { flex: 0 0 64px; display: flex; align-items: center; min-height: 26px; font-size: 12px; margin: 0; color: var(--muted); font-weight: 700; white-space: nowrap; }
+      .chips { display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 0; min-width: 0; }
+      .chip { font-size: 13px; min-height: 26px; padding: 2px 8px; background: var(--field); }
+      .chip:hover { border-color: var(--pink); }
+      .chip[aria-pressed="true"] { border-color: var(--pink); color: var(--pink-strong); background: var(--pink-soft); }
+      .stat-inputs { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; }
+      .equip-row { display: inline-flex; align-items: center; gap: 4px; }
+      .equip-row label { font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+      .equip-row input { width: 48px; }
+      .stat-result { display: inline-flex; align-items: center; gap: 6px; min-height: 22px; white-space: nowrap; }
+      .draws { font-weight: 800; font-size: 14px; line-height: 1.2; color: var(--ink-strong); font-variant-numeric: tabular-nums; }
+      .draws small { font-size: 12px; margin-left: 1px; }
+      .pct { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .calc-ng { font-size: 12.5px; font-weight: 700; color: var(--danger); white-space: nowrap; }
+      .total-box { border-top: 2px solid var(--pink); margin-top: 8px; padding: 6px 2px 0; display: flex; justify-content: flex-start; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13.5px; }
+      .total-box .t-label { font-weight: 700; color: var(--ink-strong); flex: 0 0 64px; }
+      .total-box .t-value { font-weight: 800; color: var(--pink-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .total-box .t-value small { font-size: 12px; }
+      .alert { padding: 6px 8px; margin-top: 6px; font-size: 13px; }
       .alert.warn { background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink); }
-      .alert .alert-title { font-weight: 700; font-size: 15px; margin-bottom: 3px; }
-      .alert ul { margin: 4px 0 3px; padding-left: 1.2rem; }
-      .alert p { margin: 3px 0 0; }
-
-      .reset-row { margin-top: 10px; }
-      .reset-btn {
-        border-color: var(--gold-deep);
-        color: var(--gold-bright);
-        background: rgba(241, 158, 194, .16);
-      }
-      :root[data-theme="dark"] .reset-btn { background: rgba(242, 167, 195, .10); }
-
-      /* footer（収益シミュと共通） */
-      footer.site {
-        margin-top: 10px;
-        font-size: 13px; color: var(--muted);
-        border-top: 1px solid var(--line-strong);
-        padding: 8px 2px 0;
-      }
-      footer.site p { margin: 0 0 3px; }
-      footer.site p:last-child { margin-bottom: 0; }
-
+      .alert .alert-title { font-weight: 700; font-size: 13.5px; margin-bottom: 2px; }
+      .alert ul { margin: 2px 0; padding-left: 1.2rem; }
+      .alert p { margin: 2px 0 0; }
       @media (max-width: 560px) {
-        .card { padding: 10px; }
+        .wrap { padding-left: 10px; padding-right: 10px; }
+        table.sim th { width: 82px; padding: 6px; font-size: 13px; }
+        table.sim td { padding: 6px; }
       }
     </style>
   </head>
   <body>
     <div class="wrap">
       <header class="banner">
-        <div class="banner-top">
-          <div></div>
-          <div class="banner-tools">
-            <button type="button" class="theme-toggle" id="theme-toggle" aria-label="ダークモードとライトモードを切り替える"><span class="tt-ico" aria-hidden="true">🌙</span><span class="tt-label">ダーク</span></button>
-          </div>
-        </div>
         <h1>ワロタ村人 逆算ツール</h1>
       </header>
 
-      <div class="layout">
-        <div class="col">
+      <table class="sim">
+        <tbody>
+          <tr>
+            <th scope="row">レベル</th>
+            <td><input id="level" type="number" inputmode="numeric" min="1" max="999" value="99" aria-label="レベル" /></td>
+          </tr>
+          <tr>
+            <th scope="row">特性</th>
+            <td><div id="trait-groups"></div></td>
+          </tr>
+          <tr>
+            <th scope="row">ライフ</th>
+            <td><div class="stat-inputs" id="stat-life"></div></td>
+          </tr>
+          <tr>
+            <th scope="row">攻撃</th>
+            <td><div class="stat-inputs" id="stat-atk"></div></td>
+          </tr>
+          <tr>
+            <th scope="row">魔力</th>
+            <td><div class="stat-inputs" id="stat-mag"></div></td>
+          </tr>
+          <tr>
+            <th scope="row">防御</th>
+            <td><div class="stat-inputs" id="stat-def"></div></td>
+          </tr>
+        </tbody>
+      </table>
 
-      <section class="card" aria-labelledby="h-traits">
-        <h2 id="h-traits"><span class="step-badge">1</span>特性</h2>
-        <div id="trait-groups"></div>
-      </section>
-
-      <section class="card" aria-labelledby="h-input">
-        <h2 id="h-input"><span class="step-badge">2</span>レベル・ステータス</h2>
-        <div class="level-row">
-          <label for="level">レベル</label>
-          <input class="num-input" id="level" type="number" inputmode="numeric" min="1" max="999" placeholder="50" />
-        </div>
-        <div class="stat-grid" id="stat-grid"></div>
-      </section>
-
-      <section class="card" aria-labelledby="h-result">
-        <h2 id="h-result"><span class="step-badge">3</span>結果</h2>
-        <div id="result-area">
-          <p class="empty-msg">レベルとステータスを入力してください</p>
-        </div>
-      </section>
-
-          <div class="reset-row">
-            <button class="reset-btn" id="reset-btn" type="button">リセット</button>
-          </div>
-        </div>
-      </div>
-
-      <footer class="site" id="formula-footer">
-        <p>最終値 ＝ 基礎値 ＋ (Lv−1)×(Lv成長＋特性ボーナス) ＋ 抽選分</p>
-      </footer>
+      <div id="summary-area"></div>
     </div>
 
     <script>
       "use strict";
-
-      // ---- テーマ切り替え（ライト／ダーク、保存しない：開いたときは常にライト） ----
-      var themeToggleBtn = document.getElementById("theme-toggle");
-      function syncThemeToggle() {
-        var dark = document.documentElement.getAttribute("data-theme") === "dark";
-        themeToggleBtn.querySelector(".tt-ico").textContent = dark ? "☀️" : "🌙";
-        themeToggleBtn.querySelector(".tt-label").textContent = dark ? "ライト" : "ダーク";
-        themeToggleBtn.setAttribute("aria-pressed", dark ? "true" : "false");
-      }
-      themeToggleBtn.addEventListener("click", function () {
-        var dark = document.documentElement.getAttribute("data-theme") === "dark";
-        document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
-        syncThemeToggle();
-      });
-      syncThemeToggle();
 
       // ---- 基礎データ（検証で確定した仕様） ----
       var BASE = { life: 50, atk: 15, mag: 8, def: 10 };
@@ -501,20 +193,10 @@
         return sums;
       }
 
-      // ---- ステータス入力欄生成 ----
-      var gridEl = document.getElementById("stat-grid");
+      // ---- ライフ／攻撃／魔力／防御の入力欄生成 ----
       var statInputs = {}; // key -> {cur, equip}
       STATS.forEach(function (s) {
-        var box = document.createElement("div");
-        box.className = "stat-box";
-
-        var nameRow = document.createElement("div");
-        nameRow.className = "stat-name";
-        var dot = document.createElement("span");
-        dot.className = "dot " + s.key;
-        nameRow.appendChild(dot);
-        nameRow.appendChild(document.createTextNode(s.name));
-        box.appendChild(nameRow);
+        var box = document.getElementById("stat-" + s.key);
 
         var cur = document.createElement("input");
         cur.className = "num-input";
@@ -542,25 +224,45 @@
         equipRow.appendChild(equip);
         box.appendChild(equipRow);
 
-        gridEl.appendChild(box);
-        statInputs[s.key] = { cur: cur, equip: equip };
+        var res = document.createElement("span");
+        res.className = "stat-result";
+        res.id = "res-" + s.key;
+        res.setAttribute("aria-live", "polite");
+        box.appendChild(res);
+
+        statInputs[s.key] = { cur: cur, equip: equip, res: res };
         cur.addEventListener("input", calculate);
-        equip.addEventListener("input", calculate);
+        // 装備分はデフォルト0表示。入力時に0が残らないよう、フォーカスで消し、空のまま離れたら0に戻す
+        equip.addEventListener("focus", function () {
+          if (equip.value === "0") equip.value = "";
+        });
+        equip.addEventListener("blur", function () {
+          if (equip.value === "") {
+            equip.value = "0";
+            calculate();
+          }
+        });
+        equip.addEventListener("input", function () {
+          // 貼り付け等で「05」のようになったら先頭の0を取り除く
+          if (/^0\d/.test(equip.value)) equip.value = equip.value.replace(/^0+/, "");
+          calculate();
+        });
       });
 
       var levelInput = document.getElementById("level");
-      levelInput.addEventListener("input", calculate);
-
-      document.getElementById("reset-btn").addEventListener("click", function () {
-        selected = {};
-        Object.keys(chipEls).forEach(function (name) {
-          chipEls[name].setAttribute("aria-pressed", "false");
-        });
-        levelInput.value = "";
-        STATS.forEach(function (s) {
-          statInputs[s.key].cur.value = "";
-          statInputs[s.key].equip.value = "0";
-        });
+      // レベルはデフォルト99表示。装備分の0と同じく、フォーカスで消し、空のまま離れたら99に戻す
+      levelInput.addEventListener("focus", function () {
+        if (levelInput.value === "99") levelInput.value = "";
+      });
+      levelInput.addEventListener("blur", function () {
+        if (levelInput.value === "") {
+          levelInput.value = "99";
+          calculate();
+        }
+      });
+      levelInput.addEventListener("input", function () {
+        // 貼り付け等で「099」のようになったら先頭の0を取り除く
+        if (/^0\d/.test(levelInput.value)) levelInput.value = levelInput.value.replace(/^0+/, "");
         calculate();
       });
 
@@ -571,12 +273,14 @@
         return isNaN(v) ? null : v;
       }
 
-      function fmtPct(x) {
-        return Math.round(x * 10) / 10;
+      function clearResults() {
+        STATS.forEach(function (s) {
+          statInputs[s.key].res.innerHTML = "";
+        });
       }
 
       function calculate() {
-        var area = document.getElementById("result-area");
+        var summary = document.getElementById("summary-area");
         var lv = parseNum(levelInput);
         var values = {};
         var allFilled = lv !== null;
@@ -586,30 +290,25 @@
         });
 
         if (!allFilled) {
-          area.innerHTML = "";
-          var p = document.createElement("p");
-          p.className = "empty-msg";
-          p.textContent = "レベルとステータスを入力してください";
-          area.appendChild(p);
+          clearResults();
+          summary.innerHTML = "";
           return;
         }
 
         if (lv < 1 || Math.floor(lv) !== lv) {
-          area.innerHTML = "";
+          clearResults();
+          summary.innerHTML = "";
           var warn = document.createElement("div");
           warn.className = "alert warn";
           warn.innerHTML = '<div class="alert-title">レベルを確認してください</div><p>1以上の整数で入力してください。</p>';
-          area.appendChild(warn);
+          summary.appendChild(warn);
           return;
         }
 
         var n = lv - 1; // レベルアップ回数
         var sums = traitSums();
-        var expected = n / 2;
 
-        area.innerHTML = "";
-        var problems = [];
-        var failedStats = [];
+        summary.innerHTML = "";
         var total = 0;
         var totalValid = true;
 
@@ -619,100 +318,39 @@
           var fixed = BASE[s.key] + n * (LVUP[s.key] + sums[s.key]); // 抽選なしで届く値
           var rest = inputVal - fixed; // 抽選累積分のはずの値
           var draws = rest / DRAW_GAIN[s.key];
-          var isInt = Math.floor(draws) === draws;
-          var statProblems = [];
-          if (!isInt) {
-            statProblems.push(
-              "抽選分が割り切れません（余り " + rest + "／1回 +" + DRAW_GAIN[s.key] + "）"
-            );
-          } else if (draws < 0) {
-            statProblems.push("抽選回数がマイナス（" + draws + "回）");
-          } else if (draws > n) {
-            statProblems.push("抽選回数が上限（" + n + "回）を超えています（" + draws + "回）");
-          }
-          var valid = statProblems.length === 0;
+          var valid = Math.floor(draws) === draws && draws >= 0 && draws <= n;
           if (valid) {
             total += draws;
           } else {
             totalValid = false;
-            failedStats.push({ name: s.name, reason: statProblems[0] });
           }
 
-          // 行の描画
-          var row = document.createElement("div");
-          row.className = "result-row" + (valid ? "" : " bad");
-
-          var head = document.createElement("div");
-          head.className = "result-head";
-          var nameEl = document.createElement("span");
-          nameEl.className = "result-name";
-          var dot = document.createElement("span");
-          dot.className = "dot " + s.key;
-          nameEl.appendChild(dot);
-          nameEl.appendChild(document.createTextNode(s.name));
-          head.appendChild(nameEl);
-
-          var drawsEl = document.createElement("span");
+          // 各ステータス行の入力欄の右に表示
+          var resEl = statInputs[s.key].res;
+          resEl.innerHTML = "";
           if (valid) {
+            var drawsEl = document.createElement("span");
             drawsEl.className = "draws";
             drawsEl.innerHTML = draws + "<small>回</small>";
+            resEl.appendChild(drawsEl);
             if (n > 0) {
-              var v = document.createElement("span");
-              v.className = "verdict " + (draws > expected ? "more" : draws < expected ? "less" : "even");
-              v.textContent = draws > expected ? "多め" : draws < expected ? "少なめ" : "ぴったり";
-              drawsEl.appendChild(v);
+              var pct = document.createElement("span");
+              pct.className = "pct";
+              pct.textContent = Math.round((draws / n) * 100) + "%";
+              resEl.appendChild(pct);
             }
           } else {
-            drawsEl.className = "draws";
+            var ng = document.createElement("span");
+            ng.className = "calc-ng";
+            ng.textContent = "※計算不可";
+            resEl.appendChild(ng);
           }
-          var badge = document.createElement("span");
-          badge.className = "calc-badge " + (valid ? "ok" : "ng");
-          badge.textContent = valid ? "計算OK" : "計算不可";
-          drawsEl.insertBefore(badge, drawsEl.firstChild);
-          head.appendChild(drawsEl);
-          row.appendChild(head);
-
-          if (n > 0 && valid) {
-            var track = document.createElement("div");
-            track.className = "bar-track";
-            var fill = document.createElement("div");
-            var pct = Math.min(100, (draws / n) * 100);
-            fill.className = "bar-fill " + s.key + (pct >= 100 ? " full" : "");
-            fill.style.width = pct + "%";
-            track.appendChild(fill);
-            var tick = document.createElement("div");
-            tick.className = "expected-tick";
-            tick.style.left = "50%";
-            track.appendChild(tick);
-            row.appendChild(track);
-          }
-
-          var meta = document.createElement("div");
-          meta.className = "result-meta";
-          if (n > 0 && valid) {
-            meta.innerHTML =
-              "LvUP <b>" + n + "回</b>中 <b>" + draws + "回</b>（" +
-              fmtPct((draws / n) * 100) + "%）／ 期待値 <b>" + expected + "回</b>";
-          } else if (n === 0 && valid) {
-            meta.textContent = "Lv1のため抽選なし";
-          } else {
-            meta.textContent = statProblems[0];
-          }
-          row.appendChild(meta);
-
-          var bd = document.createElement("div");
-          bd.className = "breakdown";
-          var traitPart = sums[s.key] > 0 ? LVUP[s.key] + "＋特性" + sums[s.key] : "" + LVUP[s.key];
-          bd.textContent =
-            "内訳： 基礎" + BASE[s.key] + " ＋ Lv成長 " + n + "×(" + traitPart + ") ＝ " + fixed +
-            (equip !== 0 ? "（装備分 −" + equip + " 済み）" : "") +
-            (valid ? " ＋ 抽選 " + DRAW_GAIN[s.key] + "×" + draws + "回 ＝ " + inputVal : "");
-          row.appendChild(bd);
-
-          area.appendChild(row);
         });
 
-        // 合計
+        // 合計（毎回最低1種・最大3種なので、合計は n〜3n 回に収まるはず）
+        if (totalValid && n > 0 && (total < n || total > 3 * n)) {
+          totalValid = false;
+        }
         var totalBox = document.createElement("div");
         totalBox.className = "total-box";
         var tLabel = document.createElement("span");
@@ -724,56 +362,11 @@
         if (totalValid) {
           tValue.innerHTML = total + "<small>回</small>";
         } else {
-          tValue.textContent = "—";
+          tValue.innerHTML = '<span class="calc-ng">※計算不可</span>';
         }
         totalBox.appendChild(tValue);
-        var tRange = document.createElement("div");
-        tRange.className = "total-range";
-        tRange.textContent =
-          "範囲 " + n + "〜" + 3 * n + "回（期待値 " + 2 * n + "回）";
-        totalBox.appendChild(tRange);
-        area.appendChild(totalBox);
+        summary.appendChild(totalBox);
 
-        // 合計の整合性チェック
-        if (totalValid && n > 0) {
-          if (total < n) {
-            problems.push("合計（" + total + "回）がLvUP回数（" + n + "回）より少ないです（毎回最低1種）");
-          } else if (total > 3 * n) {
-            problems.push("合計（" + total + "回）が上限（" + 3 * n + "回）を超えています");
-          }
-        }
-
-        // 計算できなかったステータスの一覧（ある場合のみ）
-        if (failedStats.length > 0) {
-          var failedBox = document.createElement("div");
-          failedBox.className = "alert warn";
-          var fhtml = '<div class="alert-title">計算できなかった項目</div><ul>';
-          failedStats.forEach(function (f) {
-            fhtml += "<li><b>" + f.name + "</b>： " + f.reason + "</li>";
-          });
-          fhtml += "</ul>";
-          fhtml += "<p>装備分は「うち装備分」へ。特性・レベル・数値も確認してください。</p>";
-          failedBox.innerHTML = fhtml;
-          area.appendChild(failedBox);
-        }
-
-        // 判定メッセージ（合計の範囲チェックなど問題がある場合のみ）
-        var alert = document.createElement("div");
-        if (problems.length > 0) {
-          // 合計の範囲チェックなど、個別ステータス以外の問題がある場合のみ
-          // （個別の失敗理由は上の「計算できなかった項目」欄に表示済み）
-          alert.className = "alert warn";
-          var html = '<div class="alert-title">入力値が合いません</div><ul>';
-          problems.forEach(function (pr) {
-            html += "<li>" + pr + "</li>";
-          });
-          html += "</ul>";
-          if (failedStats.length === 0) {
-            html += "<p>装備分は「うち装備分」へ。特性・レベル・数値も確認してください。</p>";
-          }
-          alert.innerHTML = html;
-          area.appendChild(alert);
-        }
       }
 
       calculate();
